@@ -93,6 +93,21 @@ export interface PRData {
   reviews: GitHubReview[];
 }
 
+// Open PR listing (from the search API) — the lightweight shape used on the
+// homepage list, not the full PRData fetched when a PR is opened.
+export interface OpenPRListItem {
+  number: number;
+  title: string;
+  html_url: string;
+  repo: string; // "owner/repo"
+  draft: boolean;
+  comments: number;
+  created_at: string;
+  updated_at: string;
+  user: GitHubUser;
+  labels: GitHubLabel[];
+}
+
 // AI Analysis types
 
 export type RiskLevel = "low" | "medium" | "high" | "critical";

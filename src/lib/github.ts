@@ -5,6 +5,9 @@ import type {
   GitHubReview,
   PRData,
   ParsedPRUrl,
+  OpenPRListItem,
+  GitHubUser,
+  GitHubLabel,
 } from "./types";
 
 const GITHUB_API = "https://api.github.com";
@@ -130,6 +133,65 @@ export async function fetchPRData(owner: string, repo: string, pullNumber: numbe
   ]);
 
   return { pr, files, commits, reviews };
+}
+
+interface SearchIssueItem {
+  number: number;
+  title: string;
+  html_url: string;
+  repository_url: string;
+  draft?: boolean;
+  comments: number;
+  created_at: string;
+  updated_at: string;
+  user: GitHubUser;
+  labels: GitHubLabel[];
+}
+
+/**
+ * List the organisations the token's user belongs to. Used to scope the open-PR
+ * search — the GitHub search API needs an `org:`/`repo:` qualifier, otherwise it
+ * searches all of GitHub. Falls back to `[]` if the call fails.
+ */
+async function fetchUserOrgs(): Promise<string[]> {
+  try {
+    const orgs = await githubFetch<Array<{ login: string }>>("/user/orgs?per_page=100");
+    return orgs.map((o) => o.login);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Fetch open PRs the token can see, most-recently-updated first.
+ * Scoped to the user's orgs (plus any PRs they're involved in) so the search
+ * has a qualifier. `limit` caps the result count (GitHub search max 100/page).
+ */
+export async function fetchOpenPRs(limit = 50): Promise<OpenPRListItem[]> {
+  const orgs = await fetchUserOrgs();
+  const scope = orgs.length
+    ? orgs.map((o) => `org:${o}`).join(" ")
+    : "involves:@me";
+
+  const q = encodeURIComponent(`is:pr is:open ${scope}`);
+  const perPage = Math.min(limit, 100);
+  const data = await githubFetch<{ items: SearchIssueItem[] }>(
+    `/search/issues?q=${q}&sort=updated&order=desc&per_page=${perPage}`
+  );
+
+  return (data.items ?? []).map((item) => ({
+    number: item.number,
+    title: item.title,
+    html_url: item.html_url,
+    // repository_url looks like ".../repos/owner/repo" → take the "owner/repo" tail.
+    repo: item.repository_url.split("/repos/")[1] ?? "",
+    draft: item.draft ?? false,
+    comments: item.comments,
+    created_at: item.created_at,
+    updated_at: item.updated_at,
+    user: item.user,
+    labels: item.labels ?? [],
+  }));
 }
 
 export async function submitReview(

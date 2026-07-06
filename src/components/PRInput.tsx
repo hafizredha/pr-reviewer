@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import OpenPRList from "./OpenPRList";
 
 interface PRInputProps {
   onSubmit: (url: string) => void;
@@ -56,7 +57,7 @@ export default function PRInput({ onSubmit, isLoading, error }: PRInputProps) {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden">
+    <div className="relative min-h-screen overflow-hidden">
       {/* dotted grid + floating brand glow */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-grid" />
       <div
@@ -66,7 +67,9 @@ export default function PRInput({ onSubmit, isLoading, error }: PRInputProps) {
         style={{ animation: "float-glow 9s ease-in-out infinite" }}
       />
 
-      <div className="relative w-full max-w-2xl">
+      {/* Hero — centered in the viewport; list flows directly under the cards */}
+      <div className="relative min-h-screen flex items-center justify-center px-4 pt-28 pb-20">
+       <div className="w-full max-w-2xl">
         <div className="text-center mb-10">
           <div
             className="anim-scale-in inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-6
@@ -177,6 +180,12 @@ export default function PRInput({ onSubmit, isLoading, error }: PRInputProps) {
             </div>
           ))}
         </div>
+
+        {/* Open PRs — directly below the feature cards */}
+        <div className="mt-10">
+          <OpenPRList onSelect={onSubmit} disabled={isLoading} />
+        </div>
+       </div>
       </div>
     </div>
   );
